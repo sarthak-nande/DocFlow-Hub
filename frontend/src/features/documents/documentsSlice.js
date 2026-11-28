@@ -71,6 +71,42 @@ export const fetchOrgDocuments = createAsyncThunk(
   }
 );
 
+export const fetchDashboardData = createAsyncThunk(
+  'documents/fetchDashboardData',
+  async (_, { rejectWithValue }) => {
+    try {
+      await fetchCsrfToken();
+      const statuses = ['ALL', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'];
+      const responses = await Promise.all(
+        statuses.map((status) =>
+          axiosInstance.get('/documents/organization/all', {
+            params: { page: 0, size: status === 'ALL' ? 5 : 1, search: '', status },
+          })
+        )
+      );
+      const pages = responses.map((response) =>
+        response.data?.object || response.data?.data || response.data
+      );
+
+      return {
+        total: pages[0]?.totalElements || 0,
+        recentDocuments: pages[0]?.content || [],
+        pending: pages[1]?.totalElements || 0,
+        approved: pages[2]?.totalElements || 0,
+        rejected: pages[3]?.totalElements || 0,
+        refreshedAt: Date.now(),
+      };
+    } catch (err) {
+      return rejectWithValue(
+        err.response?.data?.message || 'Failed to load dashboard data'
+      );
+    }
+  },
+  {
+    condition: (_, { getState }) => !getState().documents.dashboardLoading,
+  }
+);
+
 export const updateDocStatus = createAsyncThunk(
   "documents/updateStatus",
   async ({ documentId, status }, { rejectWithValue }) => {
@@ -110,6 +146,9 @@ const initialState = {
   orgDocsLoading: false,
   statusUpdating: false,
   orgDocsError: null,
+  dashboardData: null,
+  dashboardLoading: false,
+  dashboardError: null,
 };
 
 // ─── Slice ─────────────────────────────────────────────────────────────────────
@@ -201,6 +240,20 @@ const documentsSlice = createSlice({
         state.orgDocsLoading = false;
         state.orgDocsError = action.payload;
         state.paginatedDocs = [];
+      });
+
+    builder
+      .addCase(fetchDashboardData.pending, (state) => {
+        state.dashboardLoading = true;
+        state.dashboardError = null;
+      })
+      .addCase(fetchDashboardData.fulfilled, (state, action) => {
+        state.dashboardLoading = false;
+        state.dashboardData = action.payload;
+      })
+      .addCase(fetchDashboardData.rejected, (state, action) => {
+        state.dashboardLoading = false;
+        state.dashboardError = action.payload || action.error.message;
       });
 
     // Update Document Status

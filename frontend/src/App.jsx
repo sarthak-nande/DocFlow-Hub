@@ -6,6 +6,7 @@ import ActivateAccountPage from './pages/ActivateAccountPage';
 import CreatePasswordPage from './pages/CreatePasswordPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/DocumentsPage';
+import UploadDocumentsPage from './pages/UploadDocumentsPage';
 import ManageUsers from './pages/ManageUsersPage';
 import ProfilePage from './pages/ProfilePage';
 import ResetPasswordPage from './pages/ResetPassword';
@@ -44,7 +45,7 @@ export default function App() {
         path="/upload"
         element={
           <ProtectedRoute>
-            <DocumentsPage />
+            <UploadDocumentsPage />
           </ProtectedRoute>
         }
       />

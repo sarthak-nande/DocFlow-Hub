@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock3, FileText, Filter, Loader2, Search, X, XCircle } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, ChevronRight, Clock3, Eye, FileText, Filter, Loader2, Search, X, XCircle } from 'lucide-react'
 import { fetchOrgDocuments, updateDocStatus } from '../features/documents/documentsSlice'
 import { fetchUserDetails } from "../features/auth/authSlice";
+import { getDocumentPreviewUrl } from "../features/auth/folderSlice";
 import WorkspaceLayout from '../components/WorkspaceLayout'
 
 const statusMeta = {
@@ -30,6 +31,9 @@ export default function OrganizationDocuments() {
   const [page, setPage] = useState(0)
   const [editingDocument, setEditingDocument] = useState(null)
   const [selectedStatus, setSelectedStatus] = useState('PENDING_APPROVAL')
+  const [previewDocument, setPreviewDocument] = useState(null)
+  const [previewUrl, setPreviewUrl] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
   const pageSize = 10
 
   useEffect(() => {
@@ -59,6 +63,27 @@ export default function OrganizationDocuments() {
     if (!editingDocument) return
     await dispatch(updateDocStatus({ documentId: editingDocument.id || editingDocument._id, status: selectedStatus }))
     setEditingDocument(null)
+  }
+
+  const openPreview = async (doc) => {
+    setPreviewDocument(doc)
+    setPreviewLoading(true)
+    setPreviewUrl(null)
+
+    try {
+      const url = await getDocumentPreviewUrl(doc.id || doc._id, doc.documentType || doc.contentType)
+      setPreviewUrl(url)
+    } catch {
+      setPreviewUrl(null)
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
+
+  const closePreview = () => {
+    if (previewUrl) window.URL.revokeObjectURL(previewUrl)
+    setPreviewDocument(null)
+    setPreviewUrl(null)
   }
 
   return (
@@ -114,13 +139,14 @@ export default function OrganizationDocuments() {
                     <th className="px-6 py-4">Document</th>
                     <th className="px-6 py-4">Uploaded by</th>
                     <th className="px-6 py-4">Current status</th>
+                    <th className="px-6 py-4 text-right">Preview</th>
                     {canChangeStatus && <th className="px-6 py-4 text-right">Change status</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#edf2f6]">
                   {loading ? (
                     <tr>
-                      <td colSpan={canChangeStatus ? 4 : 3} className="py-20 text-center">
+                      <td colSpan={canChangeStatus ? 5 : 4} className="py-20 text-center">
                         <Loader2 className="mx-auto size-7 animate-spin text-[#2674b9]" />
                       </td>
                     </tr>
@@ -149,6 +175,15 @@ export default function OrganizationDocuments() {
                               <Icon className="size-3.5" />{meta.label}
                             </span>
                           </td>
+                          <td className="px-6 py-5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => openPreview({ ...doc, id })}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#cfe0ee] bg-white px-3.5 py-2.5 text-xs font-bold text-[#2674b9] transition hover:border-[#2674b9] hover:bg-[#f2f8fd]"
+                            >
+                              <Eye className="size-4" />
+                            </button>
+                          </td>
                           {canChangeStatus && (
                             <td className="px-6 py-5 text-right">
                               <button 
@@ -165,7 +200,7 @@ export default function OrganizationDocuments() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={canChangeStatus ? 4 : 3} className="py-20 text-center text-sm text-slate-500">
+                      <td colSpan={canChangeStatus ? 5 : 4} className="py-20 text-center text-sm text-slate-500">
                         No documents found.
                       </td>
                     </tr>
@@ -202,6 +237,67 @@ export default function OrganizationDocuments() {
           </section>
         </div>
       </main>
+
+      {previewDocument && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#12365c]/60 p-2 backdrop-blur-sm sm:p-4 md:p-8"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) closePreview() }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="document-preview-title"
+            className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+              <div className="min-w-0 pr-4">
+                <h2 id="document-preview-title" className="truncate text-base font-bold text-[#12365c] sm:text-lg">
+                  {previewDocument.documentName || previewDocument.name || 'Document preview'}
+                </h2>
+                <p className="truncate text-xs font-medium text-slate-500">
+                  {previewDocument.documentType || previewDocument.contentType || 'Document'}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close document preview"
+                onClick={closePreview}
+                className="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="size-5 sm:size-6" />
+              </button>
+            </div>
+
+            <div className="flex flex-1 items-center justify-center overflow-hidden bg-slate-100">
+              {previewLoading ? (
+                <div className="flex flex-col items-center text-[#2674b9]">
+                  <Loader2 className="size-8 animate-spin" />
+                  <p className="mt-3 text-sm font-medium text-slate-500">Loading preview...</p>
+                </div>
+              ) : previewUrl ? (
+                (previewDocument.documentType || previewDocument.contentType || '').includes('image') ? (
+                  <img
+                    src={previewUrl}
+                    alt={previewDocument.documentName || previewDocument.name || 'Document preview'}
+                    className="max-h-full max-w-full object-contain p-2 sm:p-4"
+                  />
+                ) : (previewDocument.documentType || previewDocument.contentType || '').includes('pdf') ? (
+                  <iframe
+                    src={`${previewUrl}#toolbar=0`}
+                    className="h-full w-full border-none"
+                    title={previewDocument.documentName || previewDocument.name || 'Document preview'}
+                  />
+                ) : (
+                  <p className="text-sm text-slate-500">Preview not available for this file type.</p>
+                )
+              ) : (
+                <p className="text-sm text-red-500">Failed to load preview.</p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
       
       {editingDocument && (
         <div 
