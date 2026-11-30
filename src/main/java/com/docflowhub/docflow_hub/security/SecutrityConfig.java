@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -39,8 +40,24 @@ public class SecutrityConfig {
 		this.publicPath = publicPath;
 		this.privatePath = privatePath;
 	}
+	
+	@Bean
+	@Order(1)
+	public SecurityFilterChain externalApiFilterChain(HttpSecurity http, ApiKeyAuthenticationFilter apiKeyFilter) throws Exception {
+	    http
+	        .securityMatcher("/api/v1/external/**")
+	        .csrf(csrf -> csrf.disable())
+	        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+	        .authorizeHttpRequests(auth -> auth
+	            .anyRequest().hasRole("API_CLIENT")
+	        )
+	        .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class);
+
+	    return http.build();
+	}
 
 	@Bean
+	@Order(2)
 	public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
 		return httpSecurity
 				.csrf(csrfConfig -> csrfConfig.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -60,6 +77,7 @@ public class SecutrityConfig {
 				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 				.build();
 	}
+
 
 	@Bean
 	public CorsFilter corsFilter() {
