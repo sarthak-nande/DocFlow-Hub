@@ -30,7 +30,11 @@ public class ExternalDocumentController {
             @RequestParam(defaultValue = "20") int size,
             Authentication authentication) {
 
-        String organizationId = (String) authentication.getPrincipal();
+        Object principal = authentication.getPrincipal();
+        if (!(principal instanceof String organizationId)) {
+            return ResponseEntity.status(401).body("API key authentication required");
+        }
+
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         // Returns only documents belonging to this API key's organization

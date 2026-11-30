@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -39,6 +40,22 @@ public class SecutrityConfig {
 			@Qualifier("privatePath") List<String> privatePath) {
 		this.publicPath = publicPath;
 		this.privatePath = privatePath;
+	}
+
+	@Bean
+	public FilterRegistrationBean<ApiKeyAuthenticationFilter> apiKeyFilterServletRegistration(
+			ApiKeyAuthenticationFilter apiKeyFilter) {
+		FilterRegistrationBean<ApiKeyAuthenticationFilter> registration = new FilterRegistrationBean<>(apiKeyFilter);
+		registration.setEnabled(false);
+		return registration;
+	}
+
+	@Bean
+	public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterServletRegistration(
+			JwtAuthenticationFilter jwtAuthenticationFilter) {
+		FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(jwtAuthenticationFilter);
+		registration.setEnabled(false);
+		return registration;
 	}
 	
 	@Bean
@@ -85,7 +102,7 @@ public class SecutrityConfig {
 
 		config.setAllowedOrigins(Arrays.asList("http://localhost:5173","https://docflow-hub.onrender.com"));
 		config.setAllowedMethods(Collections.singletonList("*"));
-		config.setAllowedHeaders(Arrays.asList("Content-Type", "Authorization", "X-XSRF-TOKEN"));
+		config.setAllowedHeaders(Arrays.asList("Content-Type", "Authorization", "X-XSRF-TOKEN", "X-API-Key"));
 		config.setAllowCredentials(true);
 
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

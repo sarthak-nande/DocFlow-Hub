@@ -13,6 +13,7 @@ import ResetPasswordPage from './pages/ResetPassword';
 import AdminPage from './pages/AdminPage';
 import Folders from './pages/FoldersPage';
 import OrganizationDocuments from './pages/OrganizationDocuments';
+import ApiKeysPage from './pages/ApiKeysPage';
 
 export default function App() {
   return (
@@ -87,6 +88,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <OrganizationDocuments />  
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/api-keys"
+        element={
+          <ProtectedRoute>
+            <ApiKeysPage />
           </ProtectedRoute>
         }
       />

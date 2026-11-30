@@ -20,7 +20,6 @@ public class ApiKey extends BaseEntity {
     @Indexed(unique = true)
     private String keyHash;        // SHA-256 hash of the full key
 
-    private String createdBy;      // Admin email
     private boolean active = true;
     private LocalDateTime expiresAt;
     private LocalDateTime lastUsedAt;
@@ -36,8 +35,6 @@ public class ApiKey extends BaseEntity {
     public void setKeyPrefix(String keyPrefix) { this.keyPrefix = keyPrefix; }
     public String getKeyHash() { return keyHash; }
     public void setKeyHash(String keyHash) { this.keyHash = keyHash; }
-    public String getCreatedBy() { return createdBy; }
-    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public LocalDateTime getExpiresAt() { return expiresAt; }
