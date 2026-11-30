@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, FileText, LayoutDashboard, LogOut, Upload, UserRound, Zap, Users,Folder } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, LayoutDashboard, LogOut, Upload, UserRound, Zap, Users, Folder, KeyRound } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../features/auth/authSlice';
 
@@ -11,6 +11,7 @@ const navItems = [
   { to: '/profile', label: 'Profile', icon: UserRound },
   { to: '/folders', label: 'Folders', icon: Folder },
   { to: '/organization-documents', label: 'Organization Documents', icon: Folder },
+  { to: '/api-keys', label: 'API keys', icon: KeyRound },
 ];
 
 export default function Sidebar({ collapsed, onToggle, mobileMenuOpen, setMobileMenuOpen }) {
